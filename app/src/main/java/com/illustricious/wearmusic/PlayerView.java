@@ -34,7 +34,7 @@ final class PlayerView extends FrameLayout {
     private static final int INK = 0xff101c17;
     private static final int WHITE = 0xfff5fff9;
     private static final int MUTED = 0xffc0d2c8;
-    private final TextView heading, title, artist, time, library, options;
+    private final TextView title, artist, time, library, options;
     private final ImageButton previous, toggle, next;
     private final Backdrop backdrop;
     private int positionMs, durationMs;
@@ -47,7 +47,6 @@ final class PlayerView extends FrameLayout {
         setBackgroundColor(0xff000000);
         backdrop = new Backdrop(context, callbacks);
         addView(backdrop, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        heading = label("Now Playing", ACCENT, true);
         title = label("No track selected", WHITE, true);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -57,9 +56,9 @@ final class PlayerView extends FrameLayout {
         artist.setEllipsize(TextUtils.TruncateAt.END);
         time = label("", MUTED, false);
         time.setTypeface(Typeface.MONOSPACE);
-        previous = control(android.R.drawable.ic_media_previous, "Previous track", false, callbacks::onPrevious);
-        toggle = control(android.R.drawable.ic_media_play, "Play", true, callbacks::onToggle);
-        next = control(android.R.drawable.ic_media_next, "Next track", false, callbacks::onNext);
+        previous = control(R.drawable.ic_previous, "Previous track", false, callbacks::onPrevious);
+        toggle = control(R.drawable.ic_play, "Play", true, callbacks::onToggle);
+        next = control(R.drawable.ic_next, "Next track", false, callbacks::onNext);
         library = label("Library", WHITE, true);
         library.setBackground(surface(0xff1d292d, false));
         library.setFocusable(true);
@@ -93,7 +92,7 @@ final class PlayerView extends FrameLayout {
             new int[] {0xff899890, primary ? INK : WHITE}));
         button.setContentDescription(description);
         button.setBackground(surface(primary ? ACCENT : 0xff1d292d, primary));
-        button.setPadding(Ui.dp(getContext(), 7), Ui.dp(getContext(), 7), Ui.dp(getContext(), 7), Ui.dp(getContext(), 7));
+        button.setScaleType(ImageButton.ScaleType.CENTER_INSIDE);
         button.setOnClickListener(view -> action.run());
         addView(button, new LayoutParams(0, 0));
         return button;
@@ -102,7 +101,7 @@ final class PlayerView extends FrameLayout {
     private RippleDrawable surface(int color, boolean primary) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(Ui.dp(getContext(), 32));
+        shape.setCornerRadius(Ui.dp(getContext(), 100));
         return new RippleDrawable(ColorStateList.valueOf(primary ? 0x44101c17 : 0x44ffffff), shape, null);
     }
 
@@ -111,15 +110,15 @@ final class PlayerView extends FrameLayout {
         int size = Math.min(width, height);
         horizontalInset = (width - size) / 2f;
         verticalInset = (height - size) / 2f;
-        place(heading, size, .5f, .115f, .55f, .06f, .036f);
-        place(title, size, .5f, .38f, .72f, .15f, .055f);
-        place(artist, size, .5f, .49f, .70f, .05f, .043f);
-        place(previous, size, .25f, .635f, .205f, .205f, 0);
-        place(toggle, size, .5f, .635f, .23f, .23f, 0);
-        place(next, size, .75f, .635f, .205f, .205f, 0);
-        place(time, size, .5f, .805f, .54f, .04f, .037f);
-        place(library, size, .375f, .88f, .24f, .10f, .037f);
-        place(options, size, .635f, .88f, .24f, .10f, .037f);
+        // Transport sits on the middle of the face; every control stays inside the ring's touch band.
+        place(title, size, .5f, .28f, .66f, .14f, .055f);
+        place(artist, size, .5f, .372f, .70f, .05f, .043f);
+        place(previous, size, .22f, .54f, .19f, .19f, 0);
+        place(toggle, size, .5f, .54f, .25f, .25f, 0);
+        place(next, size, .78f, .54f, .19f, .19f, 0);
+        place(time, size, .5f, .70f, .54f, .045f, .04f);
+        place(library, size, .37f, .80f, .245f, .11f, .037f);
+        place(options, size, .63f, .80f, .245f, .11f, .037f);
         textSize = size;
         super.onMeasure(widthSpec, heightSpec);
     }
@@ -151,7 +150,7 @@ final class PlayerView extends FrameLayout {
     void setPlayback(boolean wantsPlay, int position, int duration) {
         if (pauseIcon != wantsPlay) {
             pauseIcon = wantsPlay;
-            toggle.setImageResource(wantsPlay ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+            toggle.setImageResource(wantsPlay ? R.drawable.ic_pause : R.drawable.ic_play);
             toggle.setContentDescription(wantsPlay ? "Pause" : "Play");
         }
         setPosition(position, duration);
@@ -187,7 +186,7 @@ final class PlayerView extends FrameLayout {
         private final Path artClip = new Path();
         private final RectF ring = new RectF();
         private Bitmap artwork;
-        private float centerX, centerY, stroke;
+        private float centerX, centerY, stroke, radius, downX, downY;
         private float progress, preview = -1;
 
         Backdrop(Context context, Callbacks callbacks) {
@@ -200,9 +199,11 @@ final class PlayerView extends FrameLayout {
             centerX = w / 2f;
             centerY = h / 2f;
             float size = Math.min(w, h);
-            stroke = size * 0.013f;
-            disc.set(centerX - size * .07f, size * .16f, centerX + size * .07f, size * .30f);
-            ring.set(w * .25f, h * .77f, w * .75f, h * .77f);
+            stroke = size * 0.018f;
+            radius = size * .478f;
+            float top = centerY - size / 2f;
+            disc.set(centerX - size * .06f, top + size * .075f, centerX + size * .06f, top + size * .195f);
+            ring.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
             artClip.reset();
             artClip.addOval(disc, Path.Direction.CW);
         }
@@ -248,43 +249,61 @@ final class PlayerView extends FrameLayout {
             paint.setStrokeWidth(stroke);
             paint.setStrokeCap(Paint.Cap.ROUND);
             paint.setColor(0xff2b363b);
-            canvas.drawLine(ring.left, ring.top, ring.right, ring.top, paint);
+            canvas.drawOval(ring, paint);
             float fraction = preview >= 0 ? preview : progress;
             if (fraction > 0) {
                 paint.setColor(ACCENT);
-                canvas.drawLine(ring.left, ring.top, ring.left + ring.width() * fraction, ring.top, paint);
+                canvas.drawArc(ring, -90, 360 * fraction, false, paint);
+            }
+            if (durationMs > 0) {
+                double angle = Math.PI * 2 * fraction;
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(WHITE);
+                canvas.drawCircle(centerX + radius * (float) Math.sin(angle), centerY - radius * (float) Math.cos(angle),
+                    stroke * (preview >= 0 ? 1.15f : .85f), paint);
             }
         }
 
+        /** Seeking needs a drag that starts on the thin edge band; a tap there does nothing. */
         @Override public boolean onTouchEvent(MotionEvent event) {
             float x = event.getX() - centerX, y = event.getY() - centerY;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    if (durationMs <= 0 || event.getX() < ring.left || event.getX() > ring.right || Math.abs(event.getY() - ring.top) > getHeight() * .035f) return false;
+                    if (durationMs <= 0 || Math.hypot(x, y) < radius * .90f) return false;
+                    downX = x;
+                    downY = y;
                     getParent().requestDisallowInterceptTouchEvent(true);
-                    break;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (preview < 0) {
+                        if (Math.hypot(x - downX, y - downY) < Ui.dp(getContext(), 10)) return true;
+                        preview = fractionAt(downX, downY);
+                    }
+                    float target = fractionAt(x, y);
+                    // Crossing 12 o'clock stops at the start/end instead of jumping to the other side.
+                    if (preview > .75f && target < .25f) target = 1f;
+                    else if (preview < .25f && target > .75f) target = 0f;
+                    preview = target;
+                    updateTime();
+                    invalidate();
+                    return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (preview >= 0 && event.getActionMasked() == MotionEvent.ACTION_UP && durationMs > 0) {
-                        callbacks.onSeek(fractionAt(x, y));
-                    }
+                    if (preview >= 0 && event.getActionMasked() == MotionEvent.ACTION_UP && durationMs > 0) callbacks.onSeek(preview);
                     preview = -1;
                     updateTime();
                     invalidate();
                     return true;
-                case MotionEvent.ACTION_MOVE:
-                    break;
                 default:
                     return true;
             }
-            preview = fractionAt(x, y);
-            updateTime();
-            invalidate();
-            return true;
         }
 
+        /** Clockwise from 12 o'clock, 0..1. */
         private float fractionAt(float x, float y) {
-            return Math.max(0f, Math.min(1f, (x + centerX - ring.left) / ring.width()));
+            double angle = Math.atan2(x, -y);
+            if (angle < 0) angle += Math.PI * 2;
+            return (float) (angle / (Math.PI * 2));
         }
     }
 }

@@ -26,6 +26,11 @@ foreach ($directory in @($classes, $dex)) {
   }
 }
 New-Item -ItemType Directory -Force $classes, $dex | Out-Null
+$gen = Join-Path $out 'gen'
+New-Item -ItemType Directory -Force $gen | Out-Null
+& (Join-Path $bt 'aapt.exe') package -f -m -J $gen -M $manifest -S $resources -I (Join-Path $platform 'android.jar') --min-sdk-version 30 --target-sdk-version 35
+if ($LASTEXITCODE -ne 0) { throw 'aapt R generation failed' }
+$java += @(Get-ChildItem $gen -Recurse -Filter 'R.java' | ForEach-Object FullName)
 & (Join-Path $env:JAVA_HOME 'bin\javac.exe') -encoding UTF-8 --release 8 -classpath (Join-Path $platform 'android.jar') -d $classes $java
 if ($LASTEXITCODE -ne 0) { throw 'javac failed' }
 $unsigned = Join-Path $out 'app-unsigned.apk'

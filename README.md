@@ -2,6 +2,12 @@
 
 Music is an offline audio player for Wear OS. It plays audio stored on the watch and includes optional controls for Soundcore R50i NC (A3959) earbuds.
 
+## Music v1.2
+
+- Now Playing centers the transport controls and shows progress as a ring around the screen edge. Drag along the ring to seek.
+- New playback icons and adaptive launcher icon.
+- Version name 1.2, version code 8.
+
 ## Music v1.1
 
 - New music-first home, a dedicated earbuds screen, and a black/lime visual theme.

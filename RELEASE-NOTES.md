@@ -1,8 +1,8 @@
-Music v1.1 for Wear OS (versionCode 6).
+Music v1.2 for Wear OS (versionCode 8).
 
-- Redesigned music-first home, round-screen Now Playing, library styling, and separate earbuds controls.
-- Crown uses the native media volume panel.
-- Repeat off/all/one with saved preference; sleep timer 15/30/60 minutes and cancellation.
-- Built, signed, and installed on Xiaomi Watch 2 Pro. Short screen-off playback check passed for 30 seconds of dozing.
+- Now Playing: play/pause, previous and next moved to the middle of the screen and enlarged.
+- Progress is a ring around the edge of the watch again, replacing the straight bar.
+- Seeking requires a drag along the ring, so a tap near the edge or on previous/next no longer seeks.
+- New playback icons and a new adaptive launcher icon (progress ring with equalizer bars), including a monochrome variant.
 
-See DEVICE-TEST.md for measurements and remaining test limits, including transition jank and unmeasured long-duration timer/battery behavior. APK uses the existing development signing certificate.
+APK build and signature verified, signed with the same development certificate as v1.1.1. This revision has not yet been checked on a watch; DEVICE-TEST.md describes v1.1.
